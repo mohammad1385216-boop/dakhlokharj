@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101a17"><title>دخل‌وخرج | مدیریت مالی</title>
+  <script src="https://developer.eitaa.com/eitaa-web-app.js"></script>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="app-shell">
+  <header class="topbar"><div><span class="eyebrow">مدیریت مالی شخصی</span><h1>دخل‌وخرج</h1></div><button class="icon-btn" id="currencyToggle" type="button">تومان</button></header>
+  <main>
+    <section class="balance-card"><div class="card-top"><span>مجموع موجودی حساب‌ها</span><span class="live-dot">● ذخیره محلی</span></div><div class="balance" id="totalBalance">۰ تومان</div><div class="balance-foot"><div><small>درآمد این ماه</small><strong class="positive" id="monthIncome">۰</strong></div><div><small>هزینه این ماه</small><strong class="negative" id="monthExpense">۰</strong></div></div></section>
+    <section class="section"><div class="section-heading"><div><span class="eyebrow">مدیریت پول</span><h2>حساب‌های من</h2></div><button class="text-btn" id="addAccountBtn" type="button">+ حساب جدید</button></div><div class="account-list" id="accountList"></div></section>
+    <section class="quick-actions"><button class="action income-action" id="addIncomeBtn" type="button"><span>＋</span> ثبت درآمد</button><button class="action expense-action" id="addExpenseBtn" type="button"><span>－</span> ثبت هزینه</button></section>
+    <section class="section"><div class="section-heading"><div><span class="eyebrow">جابجایی موجودی</span><h2>انتقال بین حساب‌ها</h2></div><button class="text-btn" id="addTransferBtn" type="button">+ انتقال وجه</button></div></section>
+    <section class="section"><div class="section-heading"><div><span class="eyebrow">جست‌وجو و مدیریت</span><h2>تراکنش‌ها</h2></div><span class="muted" id="transactionCount">۰ مورد</span></div>
+      <div class="filters"><input id="searchTransactions" type="search" placeholder="جست‌وجوی عنوان یا توضیحات"><select id="typeFilter"><option value="all">همه انواع</option><option value="income">درآمد</option><option value="expense">هزینه</option></select><select id="accountFilter"><option value="all">همه حساب‌ها</option></select></div>
+      <div id="transactionList" class="transaction-list"><div class="empty-state">هنوز تراکنشی ثبت نشده است.</div></div>
+    </section>
+    <section class="section" id="reportsSection">
+      <div class="section-heading"><div><span class="eyebrow">تصویر کلی پول</span><h2>گزارش و بودجه‌بندی</h2></div><input id="reportMonth" class="month-picker" type="month" aria-label="ماه گزارش"></div>
+      <div class="report-summary"><div><small>درآمد</small><strong class="positive" id="reportIncome">۰</strong></div><div><small>هزینه</small><strong class="negative" id="reportExpense">۰</strong></div><div><small>مانده ماه</small><strong id="reportNet">۰</strong></div></div>
+      <div class="report-panel"><h3>درآمد و هزینه</h3><div id="monthlyBars" class="monthly-bars"></div></div>
+      <div class="report-panel"><h3>هزینه بر اساس دسته‌بندی</h3><div id="categoryReport" class="category-report"></div></div>
+      <div class="section-heading budget-heading"><div><span class="eyebrow">کنترل هزینه‌ها</span><h2>بودجه‌بندی دسته‌ها</h2></div><button class="text-btn" id="addBudgetBtn" type="button">+ بودجه جدید</button></div>
+      <div id="budgetList" class="budget-list"></div>
+    </section>
+    <section class="section"><div class="section-heading"><div><span class="eyebrow">شخصی‌سازی</span><h2>دسته‌بندی‌ها</h2></div><button class="text-btn" id="addCategoryBtn" type="button">+ دسته جدید</button></div><div id="categoryChips" class="category-chips"></div></section>
+  </main>
+  <nav class="bottom-nav" aria-label="ناوبری اصلی"><button class="nav-item active" type="button"><span>⌂</span>خانه</button><button class="nav-item" id="navTransactions" type="button"><span>↕</span>تراکنش‌ها</button><button class="nav-item nav-add" id="navAdd" type="button"><span>＋</span>ثبت</button><button class="nav-item" id="navReports" type="button"><span>▥</span>گزارش</button><button class="nav-item" id="navSettings" type="button"><span>⚙</span>تنظیمات</button></nav>
+</div>
+
+<dialog id="transactionDialog" class="modal"><form id="transactionForm"><div class="modal-heading"><h2 id="transactionTitle">ثبت تراکنش</h2><button class="close-btn" type="button" data-close="transactionDialog">×</button></div><input type="hidden" id="transactionType"><input type="hidden" id="editingTransactionId"><label>عنوان تراکنش<input id="transactionName" required maxlength="70" placeholder="مثلاً خرید کتاب"></label><label>مبلغ<input id="transactionAmount" required inputmode="numeric" type="number" min="1"></label><label>واحد مبلغ<select id="transactionUnit"><option value="toman">تومان</option><option value="rial">ریال</option></select></label><label>دسته‌بندی<select id="transactionCategory"></select></label><label>حساب<select id="transactionAccount" required></select></label><label>تاریخ<input id="transactionDate" type="date" required></label><label>توضیحات<textarea id="transactionNote" rows="2"></textarea></label><button class="primary-btn" type="submit">ذخیره تراکنش</button></form></dialog>
+
+<dialog id="accountDialog" class="modal"><form id="accountForm"><div class="modal-heading"><h2 id="accountDialogTitle">افزودن حساب</h2><button class="close-btn" type="button" data-close="accountDialog">×</button></div><input type="hidden" id="editingAccountId"><label>نام حساب<input id="accountName" required maxlength="40" placeholder="مثلاً کارت بانک"></label><label>نوع حساب<select id="accountType"><option value="bank">بانکی</option><option value="cash">پول نقد</option><option value="wallet">کیف پول</option><option value="other">سایر</option></select></label><label>موجودی اولیه<input id="accountOpening" type="number" inputmode="numeric" min="0" value="0"></label><label>واحد موجودی<select id="accountUnit"><option value="toman">تومان</option><option value="rial">ریال</option></select></label><button class="primary-btn" type="submit">ذخیره حساب</button></form></dialog>
+
+<dialog id="transferDialog" class="modal"><form id="transferForm"><div class="modal-heading"><h2>انتقال بین حساب‌ها</h2><button class="close-btn" type="button" data-close="transferDialog">×</button></div><label>از حساب<select id="transferFrom" required></select></label><label>به حساب<select id="transferTo" required></select></label><label>مبلغ<input id="transferAmount" type="number" min="1" inputmode="numeric" required></label><label>واحد مبلغ<select id="transferUnit"><option value="toman">تومان</option><option value="rial">ریال</option></select></label><label>تاریخ<input id="transferDate" type="date" required></label><label>توضیحات<input id="transferNote" maxlength="100"></label><button class="primary-btn" type="submit">ثبت انتقال</button></form></dialog>
+
+<dialog id="categoryDialog" class="modal"><form id="categoryForm"><div class="modal-heading"><h2>دسته‌بندی جدید</h2><button class="close-btn" type="button" data-close="categoryDialog">×</button></div><label>نام دسته<input id="categoryName" required maxlength="35"></label><label>نوع دسته<select id="categoryType"><option value="expense">هزینه</option><option value="income">درآمد</option><option value="both">هر دو</option></select></label><button class="primary-btn" type="submit">افزودن دسته</button></form></dialog>
+
+<dialog id="budgetDialog" class="modal"><form id="budgetForm"><div class="modal-heading"><h2>تعریف بودجه ماهانه</h2><button class="close-btn" type="button" data-close="budgetDialog">×</button></div><label>ماه بودجه<input id="budgetMonth" type="month" required></label><label>دسته هزینه<select id="budgetCategory" required></select></label><label>سقف بودجه<input id="budgetAmount" type="number" min="1" inputmode="numeric" required></label><label>واحد مبلغ<select id="budgetUnit"><option value="toman">تومان</option><option value="rial">ریال</option></select></label><button class="primary-btn" type="submit">ذخیره بودجه</button></form></dialog>
+
+<dialog id="securityDialog" class="modal"><div class="modal-heading"><h2>امنیت و پشتیبان‌گیری</h2><button class="close-btn" type="button" data-close="securityDialog">×</button></div>
+  <section class="security-block"><h3>قفل برنامه</h3><p id="securityStatus" class="muted">در حال بررسی وضعیت امنیت…</p>
+    <label>رمز جدید (۴ تا ۸ رقم)<input id="newPin" type="password" inputmode="numeric" pattern="[0-9]{4,8}" maxlength="8" autocomplete="new-password"></label>
+    <label>تکرار رمز<input id="confirmPin" type="password" inputmode="numeric" pattern="[0-9]{4,8}" maxlength="8" autocomplete="new-password"></label>
+    <div class="security-actions"><button class="primary-btn" id="setPinBtn" type="button">فعال‌سازی / تغییر PIN</button><button class="secondary-btn" id="removePinBtn" type="button">غیرفعال‌کردن PIN</button><button class="secondary-btn" id="lockNowBtn" type="button">قفل‌کردن برنامه</button></div>
+  </section>
+  <section class="security-block"><h3>پشتیبان‌گیری</h3><p class="muted">فایل پشتیبان را در جای امن نگه دار. فایل معمولی رمز ندارد؛ نسخه رمزگذاری‌شده با PIN جداگانه محافظت می‌شود.</p>
+    <div class="security-actions"><button class="secondary-btn" id="exportPlainBtn" type="button">دریافت پشتیبان معمولی</button><button class="primary-btn" id="exportEncryptedBtn" type="button">دریافت پشتیبان رمزگذاری‌شده</button></div>
+    <label>بازیابی از فایل پشتیبان<input id="restoreFile" type="file" accept=".json,application/json"></label>
+  </section><p id="securityMessage" class="security-message" aria-live="polite"></p>
+</dialog>
+
+<div id="lockScreen" class="lock-screen" hidden>
+  <form id="unlockForm" class="lock-card">
+    <div class="lock-symbol">▣</div><h2>دخل‌وخرج قفل است</h2><p>برای ورود، رمز PIN را وارد کن.</p>
+    <input id="unlockPin" type="password" inputmode="numeric" pattern="[0-9]{4,8}" maxlength="8" autocomplete="current-password" placeholder="رمز ۴ تا ۸ رقمی" required>
+    <button class="primary-btn" type="submit">باز کردن برنامه</button><p id="unlockError" class="security-message" aria-live="polite"></p>
+  </form>
+</div>
+
+<dialog id="noticeDialog" class="modal compact"><form method="dialog"><div class="modal-heading"><h2>اطلاع</h2><button class="close-btn" value="cancel">×</button></div><p id="noticeText"></p><button class="primary-btn" value="default">متوجه شدم</button></form></dialog>
+<script src="js/db.js"></script><script src="js/money.js"></script><script src="js/security.js"></script><script src="js/app.js"></script>
+</body></html>
