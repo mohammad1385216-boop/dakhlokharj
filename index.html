@@ -1,66 +1,1030 @@
 <!doctype html>
 <html lang="fa" dir="rtl">
 <head>
-  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#101a17"><title>دخل‌وخرج | مدیریت مالی</title>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101a17">
+  <title>دخل‌وخرج | مدیریت مالی</title>
+
   <script src="https://developer.eitaa.com/eitaa-web-app.js"></script>
   <link rel="stylesheet" href="styles.css">
+
+  <!-- تقویم شمسی -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@majidh1/jalalidatepicker@0.5.0/build/jalalidatepicker.min.css">
+
+  <style>
+    /* اطمینان از مخفی‌شدن صفحه‌های پنهان */
+    .page[hidden] { display: none !important; }
+
+    /* ===== انتخابگر سه‌گزینه‌ای ثبت ===== */
+    .chooser-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      padding: 16px;
+    }
+    .chooser-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      padding: 20px 10px;
+      border-radius: 14px;
+      border: 1px solid #2e3d35;
+      background: #1a2520;
+      color: #e8f0ec;
+      font-family: inherit;
+      font-size: 0.95rem;
+      cursor: pointer;
+      transition: transform .12s ease, border-color .12s ease;
+    }
+    .chooser-btn:hover { transform: translateY(-2px); }
+    .chooser-btn.income { border-color: #2e7d5b; }
+    .chooser-btn.expense { border-color: #8b3a3a; }
+    .chooser-btn.transfer { border-color: #3a5a8b; }
+    .chooser-btn span { font-size: 1.4rem; }
+
+    /* ===== سازگاری تقویم شمسی با تم تیره ===== */
+    .jdp-datepicker {
+      background: #1a2520 !important;
+      color: #e8f0ec !important;
+      border: 1px solid #2e3d35 !important;
+      border-radius: 12px !important;
+      box-shadow: 0 8px 24px rgba(0,0,0,.4) !important;
+    }
+    .jdp-datepicker * { color: #e8f0ec !important; }
+    .jdp-datepicker .jdp-selected { background: #2e7d5b !important; color: #fff !important; }
+    .jdp-datepicker .jdp-today { border-color: #2e7d5b !important; }
+    .jdp-datepicker .jdp-day:hover { background: #2e3d35 !important; }
+
+    /* inputهای تاریخ */
+    input[data-jdp] { cursor: pointer; }
+
+    /* پیام نتیجه اکسل/PDF */
+    #excelMessage { min-height: 20px; }
+  </style>
 </head>
 <body>
 <div class="app-shell">
-  <header class="topbar"><div><span class="eyebrow">مدیریت مالی شخصی</span><h1>دخل‌وخرج</h1></div><button class="icon-btn" id="currencyToggle" type="button">تومان</button></header>
+
+  <header class="topbar">
+    <div>
+      <span class="eyebrow">مدیریت مالی شخصی</span>
+      <h1>با حساب</h1>
+    </div>
+    <button class="icon-btn" id="currencyToggle" type="button">تومان</button>
+  </header>
+
   <main>
-    <section class="balance-card"><div class="card-top"><span>مجموع موجودی حساب‌ها</span><span class="live-dot">● ذخیره محلی</span></div><div class="balance" id="totalBalance">۰ تومان</div><div class="balance-foot"><div><small>درآمد این ماه</small><strong class="positive" id="monthIncome">۰</strong></div><div><small>هزینه این ماه</small><strong class="negative" id="monthExpense">۰</strong></div></div></section>
-    <section class="section"><div class="section-heading"><div><span class="eyebrow">مدیریت پول</span><h2>حساب‌های من</h2></div><button class="text-btn" id="addAccountBtn" type="button">+ حساب جدید</button></div><div class="account-list" id="accountList"></div></section>
-    <section class="quick-actions"><button class="action income-action" id="addIncomeBtn" type="button"><span>＋</span> ثبت درآمد</button><button class="action expense-action" id="addExpenseBtn" type="button"><span>－</span> ثبت هزینه</button></section>
-    <section class="section"><div class="section-heading"><div><span class="eyebrow">جابجایی موجودی</span><h2>انتقال بین حساب‌ها</h2></div><button class="text-btn" id="addTransferBtn" type="button">+ انتقال وجه</button></div></section>
-    <section class="section"><div class="section-heading"><div><span class="eyebrow">جست‌وجو و مدیریت</span><h2>تراکنش‌ها</h2></div><span class="muted" id="transactionCount">۰ مورد</span></div>
-      <div class="filters"><input id="searchTransactions" type="search" placeholder="جست‌وجوی عنوان یا توضیحات"><select id="typeFilter"><option value="all">همه انواع</option><option value="income">درآمد</option><option value="expense">هزینه</option></select><select id="accountFilter"><option value="all">همه حساب‌ها</option></select></div>
-      <div id="transactionList" class="transaction-list"><div class="empty-state">هنوز تراکنشی ثبت نشده است.</div></div>
-    </section>
-    <section class="section" id="reportsSection">
-      <div class="section-heading"><div><span class="eyebrow">تصویر کلی پول</span><h2>گزارش و بودجه‌بندی</h2></div><input id="reportMonth" class="month-picker" type="month" aria-label="ماه گزارش"></div>
-      <div class="report-summary"><div><small>درآمد</small><strong class="positive" id="reportIncome">۰</strong></div><div><small>هزینه</small><strong class="negative" id="reportExpense">۰</strong></div><div><small>مانده ماه</small><strong id="reportNet">۰</strong></div></div>
-      <div class="report-panel"><h3>درآمد و هزینه</h3><div id="monthlyBars" class="monthly-bars"></div></div>
-      <div class="report-panel"><h3>هزینه بر اساس دسته‌بندی</h3><div id="categoryReport" class="category-report"></div></div>
-      <div class="section-heading budget-heading"><div><span class="eyebrow">کنترل هزینه‌ها</span><h2>بودجه‌بندی دسته‌ها</h2></div><button class="text-btn" id="addBudgetBtn" type="button">+ بودجه جدید</button></div>
-      <div id="budgetList" class="budget-list"></div>
-    </section>
-    <section class="section"><div class="section-heading"><div><span class="eyebrow">شخصی‌سازی</span><h2>دسته‌بندی‌ها</h2></div><button class="text-btn" id="addCategoryBtn" type="button">+ دسته جدید</button></div><div id="categoryChips" class="category-chips"></div></section>
+
+    <!-- ===================== صفحه خانه ===================== -->
+    <div class="page" data-page="home">
+      <section class="balance-card">
+        <div class="card-top">
+          <span>همین قدر پول داری</span>
+          <span class="live-dot"><span aria-hidden="true">●</span> ذخیره محلی</span>
+        </div>
+        <div class="balance" id="totalBalance">۰ تومان</div>
+        <div class="balance-foot">
+          <div>
+            <small> این ماه این قدر پول به حسابت نشست</small>
+            <strong class="positive" id="monthIncome">۰</strong>
+          </div>
+          <div>
+            <small> این ماه اینقدر از حسابت پرید</small>
+            <strong class="negative" id="monthExpense">۰</strong>
+          </div>
+        </div>
+      </section>
+
+      <section class="quick-actions">
+        <button class="action income-action" id="addIncomeBtn" type="button">
+          <span aria-hidden="true">＋</span> ثبت درآمد
+        </button>
+        <button class="action expense-action" id="addExpenseBtn" type="button">
+          <span aria-hidden="true">－</span> ثبت هزینه
+        </button>
+      </section>
+
+      <section class="section">
+        <div class="section-heading">
+          <div>
+            <span class="eyebrow">مدیریت پول</span>
+            <h2>حساب‌های من</h2>
+          </div>
+          <button class="text-btn" id="addAccountBtn" type="button">+ حساب جدید</button>
+        </div>
+        <div class="account-list" id="accountList"></div>
+      </section>
+
+      <section class="section">
+        <div class="section-heading">
+          <div>
+            <span class="eyebrow">جابجایی موجودی</span>
+            <h2>انتقال بین حساب‌ها</h2>
+          </div>
+          <button class="text-btn" id="addTransferBtn" type="button">+ انتقال وجه</button>
+        </div>
+      </section>
+    </div>
+
+    <!-- ===================== صفحه تراکنش‌ها ===================== -->
+    <div class="page" data-page="transactions" hidden>
+      <section class="section">
+        <div class="section-heading">
+          <div>
+            <span class="eyebrow">جست‌وجو و مدیریت</span>
+            <h2>تراکنش‌ها</h2>
+          </div>
+          <span class="muted" id="transactionCount">۰ مورد</span>
+        </div>
+        <div class="filters">
+          <input id="searchTransactions" type="search"
+                 placeholder="جست‌وجوی عنوان یا توضیحات"
+                 aria-label="جست‌وجوی تراکنش‌ها">
+          <select id="typeFilter" aria-label="فیلتر نوع تراکنش">
+            <option value="all">همه انواع</option>
+            <option value="income">درآمد</option>
+            <option value="expense">هزینه</option>
+          </select>
+          <select id="accountFilter" aria-label="فیلتر حساب">
+            <option value="all">همه حساب‌ها</option>
+          </select>
+        </div>
+        <div id="transactionList" class="transaction-list">
+          <div class="empty-state">هنوز تراکنشی ثبت نشده است.</div>
+        </div>
+      </section>
+    </div>
+
+    <!-- ===================== صفحه گزارش ===================== -->
+    <div class="page" data-page="reports" hidden>
+      <section class="section" id="reportsSection">
+        <div class="section-heading">
+          <div>
+            <span class="eyebrow">تصویر کلی پول</span>
+            <h2>گزارش و بودجه‌بندی</h2>
+          </div>
+          <input id="reportMonth" class="month-picker" type="month" aria-label="ماه گزارش">
+        </div>
+        <div class="report-summary">
+          <div><small>درآمد</small><strong class="positive" id="reportIncome">۰</strong></div>
+          <div><small>هزینه</small><strong class="negative" id="reportExpense">۰</strong></div>
+          <div><small>مانده ماه</small><strong id="reportNet">۰</strong></div>
+        </div>
+        <div class="report-panel">
+          <h3>درآمد و هزینه</h3>
+          <div id="monthlyBars" class="monthly-bars"></div>
+        </div>
+        <div class="report-panel">
+          <h3>هزینه بر اساس دسته‌بندی</h3>
+          <div id="categoryReport" class="category-report"></div>
+        </div>
+        <div class="section-heading budget-heading">
+          <div>
+            <span class="eyebrow">کنترل هزینه‌ها</span>
+            <h2>بودجه‌بندی دسته‌ها</h2>
+          </div>
+          <button class="text-btn" id="addBudgetBtn" type="button">+ بودجه جدید</button>
+        </div>
+        <div id="budgetList" class="budget-list"></div>
+      </section>
+    </div>
+
+    <!-- ===================== صفحه تنظیمات ===================== -->
+    <div class="page" data-page="settings" hidden>
+      <section class="section">
+        <div class="section-heading">
+          <div>
+            <span class="eyebrow">شخصی‌سازی</span>
+            <h2>دسته‌بندی‌ها</h2>
+          </div>
+          <button class="text-btn" id="addCategoryBtn" type="button">+ دسته جدید</button>
+        </div>
+        <div id="categoryChips" class="category-chips"></div>
+      </section>
+
+      <section class="section">
+        <div class="section-heading">
+          <div>
+            <span class="eyebrow">حفاظت و پشتیبان</span>
+            <h2>امنیت و پشتیبان‌گیری</h2>
+          </div>
+          <button class="text-btn" id="openSecurityBtn" type="button">مدیریت امنیت</button>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="section-heading">
+          <div>
+            <span class="eyebrow">تبادل داده</span>
+            <h2>Excel و PDF</h2>
+          </div>
+        </div>
+        <div class="security-actions">
+          <button class="secondary-btn" id="exportExcelBtn" type="button">خروجی Excel</button>
+          <button class="secondary-btn" id="exportPdfBtn" type="button">خروجی PDF</button>
+          <button class="primary-btn" id="downloadTemplateBtn" type="button">دریافت قالب اکسل</button>
+        </div>
+        <label style="margin-top:12px">
+          ورود از Excel (قالب نمونه)
+          <input id="importExcelFile" type="file" accept=".xlsx,.xls">
+        </label>
+        <p id="excelMessage" class="security-message" aria-live="polite"></p>
+      </section>
+    </div>
+
   </main>
-  <nav class="bottom-nav" aria-label="ناوبری اصلی"><button class="nav-item active" type="button"><span>⌂</span>خانه</button><button class="nav-item" id="navTransactions" type="button"><span>↕</span>تراکنش‌ها</button><button class="nav-item nav-add" id="navAdd" type="button"><span>＋</span>ثبت</button><button class="nav-item" id="navReports" type="button"><span>▥</span>گزارش</button><button class="nav-item" id="navSettings" type="button"><span>⚙</span>تنظیمات</button></nav>
+
+  <nav class="bottom-nav" aria-label="ناوبری اصلی">
+    <button class="nav-item active" type="button" data-target="home">
+      <span aria-hidden="true">⌂</span>خانه
+    </button>
+    <button class="nav-item" type="button" data-target="transactions" id="navTransactions">
+      <span aria-hidden="true">↕</span>تراکنش‌ها
+    </button>
+    <button class="nav-item nav-add" type="button" id="navAdd">
+      <span aria-hidden="true">＋</span>ثبت
+    </button>
+    <button class="nav-item" type="button" data-target="reports" id="navReports">
+      <span aria-hidden="true">▥</span>گزارش
+    </button>
+    <button class="nav-item" type="button" data-target="settings" id="navSettings">
+      <span aria-hidden="true">⚙</span>تنظیمات
+    </button>
+  </nav>
 </div>
 
-<dialog id="transactionDialog" class="modal"><form id="transactionForm"><div class="modal-heading"><h2 id="transactionTitle">ثبت تراکنش</h2><button class="close-btn" type="button" data-close="transactionDialog">×</button></div><input type="hidden" id="transactionType"><input type="hidden" id="editingTransactionId"><label>عنوان تراکنش<input id="transactionName" required maxlength="70" placeholder="مثلاً خرید کتاب"></label><label>مبلغ<input id="transactionAmount" required inputmode="numeric" type="number" min="1"></label><label>واحد مبلغ<select id="transactionUnit"><option value="toman">تومان</option><option value="rial">ریال</option></select></label><label>دسته‌بندی<select id="transactionCategory"></select></label><label>حساب<select id="transactionAccount" required></select></label><label>تاریخ<input id="transactionDate" type="date" required></label><label>توضیحات<textarea id="transactionNote" rows="2"></textarea></label><button class="primary-btn" type="submit">ذخیره تراکنش</button></form></dialog>
-
-<dialog id="accountDialog" class="modal"><form id="accountForm"><div class="modal-heading"><h2 id="accountDialogTitle">افزودن حساب</h2><button class="close-btn" type="button" data-close="accountDialog">×</button></div><input type="hidden" id="editingAccountId"><label>نام حساب<input id="accountName" required maxlength="40" placeholder="مثلاً کارت بانک"></label><label>نوع حساب<select id="accountType"><option value="bank">بانکی</option><option value="cash">پول نقد</option><option value="wallet">کیف پول</option><option value="other">سایر</option></select></label><label>موجودی اولیه<input id="accountOpening" type="number" inputmode="numeric" min="0" value="0"></label><label>واحد موجودی<select id="accountUnit"><option value="toman">تومان</option><option value="rial">ریال</option></select></label><button class="primary-btn" type="submit">ذخیره حساب</button></form></dialog>
-
-<dialog id="transferDialog" class="modal"><form id="transferForm"><div class="modal-heading"><h2>انتقال بین حساب‌ها</h2><button class="close-btn" type="button" data-close="transferDialog">×</button></div><label>از حساب<select id="transferFrom" required></select></label><label>به حساب<select id="transferTo" required></select></label><label>مبلغ<input id="transferAmount" type="number" min="1" inputmode="numeric" required></label><label>واحد مبلغ<select id="transferUnit"><option value="toman">تومان</option><option value="rial">ریال</option></select></label><label>تاریخ<input id="transferDate" type="date" required></label><label>توضیحات<input id="transferNote" maxlength="100"></label><button class="primary-btn" type="submit">ثبت انتقال</button></form></dialog>
-
-<dialog id="categoryDialog" class="modal"><form id="categoryForm"><div class="modal-heading"><h2>دسته‌بندی جدید</h2><button class="close-btn" type="button" data-close="categoryDialog">×</button></div><label>نام دسته<input id="categoryName" required maxlength="35"></label><label>نوع دسته<select id="categoryType"><option value="expense">هزینه</option><option value="income">درآمد</option><option value="both">هر دو</option></select></label><button class="primary-btn" type="submit">افزودن دسته</button></form></dialog>
-
-<dialog id="budgetDialog" class="modal"><form id="budgetForm"><div class="modal-heading"><h2>تعریف بودجه ماهانه</h2><button class="close-btn" type="button" data-close="budgetDialog">×</button></div><label>ماه بودجه<input id="budgetMonth" type="month" required></label><label>دسته هزینه<select id="budgetCategory" required></select></label><label>سقف بودجه<input id="budgetAmount" type="number" min="1" inputmode="numeric" required></label><label>واحد مبلغ<select id="budgetUnit"><option value="toman">تومان</option><option value="rial">ریال</option></select></label><button class="primary-btn" type="submit">ذخیره بودجه</button></form></dialog>
-
-<dialog id="securityDialog" class="modal"><div class="modal-heading"><h2>امنیت و پشتیبان‌گیری</h2><button class="close-btn" type="button" data-close="securityDialog">×</button></div>
-  <section class="security-block"><h3>قفل برنامه</h3><p id="securityStatus" class="muted">در حال بررسی وضعیت امنیت…</p>
-    <label>رمز جدید (۴ تا ۸ رقم)<input id="newPin" type="password" inputmode="numeric" pattern="[0-9]{4,8}" maxlength="8" autocomplete="new-password"></label>
-    <label>تکرار رمز<input id="confirmPin" type="password" inputmode="numeric" pattern="[0-9]{4,8}" maxlength="8" autocomplete="new-password"></label>
-    <div class="security-actions"><button class="primary-btn" id="setPinBtn" type="button">فعال‌سازی / تغییر PIN</button><button class="secondary-btn" id="removePinBtn" type="button">غیرفعال‌کردن PIN</button><button class="secondary-btn" id="lockNowBtn" type="button">قفل‌کردن برنامه</button></div>
-  </section>
-  <section class="security-block"><h3>پشتیبان‌گیری</h3><p class="muted">فایل پشتیبان را در جای امن نگه دار. فایل معمولی رمز ندارد؛ نسخه رمزگذاری‌شده با PIN جداگانه محافظت می‌شود.</p>
-    <div class="security-actions"><button class="secondary-btn" id="exportPlainBtn" type="button">دریافت پشتیبان معمولی</button><button class="primary-btn" id="exportEncryptedBtn" type="button">دریافت پشتیبان رمزگذاری‌شده</button></div>
-    <label>بازیابی از فایل پشتیبان<input id="restoreFile" type="file" accept=".json,application/json"></label>
-  </section><p id="securityMessage" class="security-message" aria-live="polite"></p>
+<!-- ===================== مودال انتخاب نوع ثبت ===================== -->
+<dialog id="addChooserDialog" class="modal compact">
+  <div class="modal-heading">
+    <h2>چه چیزی ثبت کنیم؟</h2>
+    <button class="close-btn" type="button" data-close="addChooserDialog" aria-label="بستن">×</button>
+  </div>
+  <div class="chooser-grid">
+    <button class="chooser-btn income" type="button" data-choose="income">
+      <span aria-hidden="true">＋</span> درآمد
+    </button>
+    <button class="chooser-btn expense" type="button" data-choose="expense">
+      <span aria-hidden="true">－</span> هزینه
+    </button>
+    <button class="chooser-btn transfer" type="button" data-choose="transfer">
+      <span aria-hidden="true">⇄</span> انتقال
+    </button>
+  </div>
 </dialog>
 
+<!-- ===================== مودال تراکنش ===================== -->
+<dialog id="transactionDialog" class="modal">
+  <form id="transactionForm">
+    <div class="modal-heading">
+      <h2 id="transactionTitle">ثبت تراکنش</h2>
+      <button class="close-btn" type="button" data-close="transactionDialog" aria-label="بستن">×</button>
+    </div>
+    <input type="hidden" id="transactionType">
+    <input type="hidden" id="editingTransactionId">
+
+    <label>عنوان تراکنش
+      <input id="transactionName" required maxlength="70" placeholder="مثلاً خرید کتاب">
+    </label>
+
+    <label>مبلغ
+      <input id="transactionAmount" required inputmode="numeric" type="text"
+             placeholder="۰" autocomplete="off">
+    </label>
+
+    <label>واحد مبلغ
+      <select id="transactionUnit">
+        <option value="toman">تومان</option>
+        <option value="rial">ریال</option>
+      </select>
+    </label>
+
+    <label>دسته‌بندی
+      <select id="transactionCategory"></select>
+    </label>
+
+    <label>حساب
+      <select id="transactionAccount" required></select>
+    </label>
+
+    <label>تاریخ
+      <input id="transactionDateDisplay" type="text" data-jdp
+             placeholder="۱۴۰۴/۰۱/۰۱" required autocomplete="off">
+      <input id="transactionDate" type="hidden">
+    </label>
+
+    <label>توضیحات
+      <textarea id="transactionNote" rows="2"></textarea>
+    </label>
+
+    <button class="primary-btn" type="submit">ذخیره تراکنش</button>
+  </form>
+</dialog>
+
+<!-- ===================== مودال حساب ===================== -->
+<dialog id="accountDialog" class="modal">
+  <form id="accountForm">
+    <div class="modal-heading">
+      <h2 id="accountDialogTitle">افزودن حساب</h2>
+      <button class="close-btn" type="button" data-close="accountDialog" aria-label="بستن">×</button>
+    </div>
+    <input type="hidden" id="editingAccountId">
+
+    <label>نام حساب
+      <input id="accountName" required maxlength="40" placeholder="مثلاً کارت بانک">
+    </label>
+
+    <label>نوع حساب
+      <select id="accountType">
+        <option value="bank">بانکی</option>
+        <option value="cash">پول نقد</option>
+        <option value="wallet">کیف پول</option>
+        <option value="other">سایر</option>
+      </select>
+    </label>
+
+    <label>موجودی اولیه
+      <input id="accountOpening" type="text" inputmode="numeric" value="0"
+             autocomplete="off">
+    </label>
+
+    <label>واحد موجودی
+      <select id="accountUnit">
+        <option value="toman">تومان</option>
+        <option value="rial">ریال</option>
+      </select>
+    </label>
+
+    <button class="primary-btn" type="submit">ذخیره حساب</button>
+  </form>
+</dialog>
+
+<!-- ===================== مودال انتقال ===================== -->
+<dialog id="transferDialog" class="modal">
+  <form id="transferForm">
+    <div class="modal-heading">
+      <h2>انتقال بین حساب‌ها</h2>
+      <button class="close-btn" type="button" data-close="transferDialog" aria-label="بستن">×</button>
+    </div>
+
+    <label>از حساب
+      <select id="transferFrom" required></select>
+    </label>
+
+    <label>به حساب
+      <select id="transferTo" required></select>
+    </label>
+
+    <label>مبلغ
+      <input id="transferAmount" type="text" inputmode="numeric" required
+             autocomplete="off" placeholder="۰">
+    </label>
+
+    <label>واحد مبلغ
+      <select id="transferUnit">
+        <option value="toman">تومان</option>
+        <option value="rial">ریال</option>
+      </select>
+    </label>
+
+    <label>تاریخ
+      <input id="transferDateDisplay" type="text" data-jdp
+             placeholder="۱۴۰۴/۰۱/۰۱" required autocomplete="off">
+      <input id="transferDate" type="hidden">
+    </label>
+
+    <label>توضیحات
+      <input id="transferNote" maxlength="100">
+    </label>
+
+    <button class="primary-btn" type="submit">ثبت انتقال</button>
+  </form>
+</dialog>
+
+<!-- ===================== مودال دسته‌بندی ===================== -->
+<dialog id="categoryDialog" class="modal">
+  <form id="categoryForm">
+    <div class="modal-heading">
+      <h2>دسته‌بندی جدید</h2>
+      <button class="close-btn" type="button" data-close="categoryDialog" aria-label="بستن">×</button>
+    </div>
+    <label>نام دسته
+      <input id="categoryName" required maxlength="35">
+    </label>
+    <label>نوع دسته
+      <select id="categoryType">
+        <option value="expense">هزینه</option>
+        <option value="income">درآمد</option>
+        <option value="both">هر دو</option>
+      </select>
+    </label>
+    <button class="primary-btn" type="submit">افزودن دسته</button>
+  </form>
+</dialog>
+
+<!-- ===================== مودال بودجه ===================== -->
+<dialog id="budgetDialog" class="modal">
+  <form id="budgetForm">
+    <div class="modal-heading">
+      <h2>تعریف بودجه ماهانه</h2>
+      <button class="close-btn" type="button" data-close="budgetDialog" aria-label="بستن">×</button>
+    </div>
+    <label>ماه بودجه
+      <input id="budgetMonth" type="month" required>
+    </label>
+    <label>دسته هزینه
+      <select id="budgetCategory" required></select>
+    </label>
+    <label>سقف بودجه
+      <input id="budgetAmount" type="text" inputmode="numeric" required
+             autocomplete="off" placeholder="۰">
+    </label>
+    <label>واحد مبلغ
+      <select id="budgetUnit">
+        <option value="toman">تومان</option>
+        <option value="rial">ریال</option>
+      </select>
+    </label>
+    <button class="primary-btn" type="submit">ذخیره بودجه</button>
+  </form>
+</dialog>
+
+<!-- ===================== مودال امنیت ===================== -->
+<dialog id="securityDialog" class="modal">
+  <div class="modal-heading">
+    <h2>امنیت و پشتیبان‌گیری</h2>
+    <button class="close-btn" type="button" data-close="securityDialog" aria-label="بستن">×</button>
+  </div>
+  <section class="security-block">
+    <h3>قفل برنامه</h3>
+    <p id="securityStatus" class="muted">در حال بررسی وضعیت امنیت…</p>
+    <label>رمز جدید (۴ تا ۸ رقم)
+      <input id="newPin" type="password" inputmode="numeric"
+             pattern="[0-9]{4,8}" maxlength="8" autocomplete="new-password">
+    </label>
+    <label>تکرار رمز
+      <input id="confirmPin" type="password" inputmode="numeric"
+             pattern="[0-9]{4,8}" maxlength="8" autocomplete="new-password">
+    </label>
+    <div class="security-actions">
+      <button class="primary-btn" id="setPinBtn" type="button">فعال‌سازی / تغییر PIN</button>
+      <button class="secondary-btn" id="removePinBtn" type="button">غیرفعال‌کردن PIN</button>
+      <button class="secondary-btn" id="lockNowBtn" type="button">قفل‌کردن برنامه</button>
+    </div>
+  </section>
+  <section class="security-block">
+    <h3>پشتیبان‌گیری</h3>
+    <p class="muted">فایل پشتیبان را در جای امن نگه دار. فایل معمولی رمز ندارد؛ نسخه رمزگذاری‌شده با PIN جداگانه محافظت می‌شود.</p>
+    <div class="security-actions">
+      <button class="secondary-btn" id="exportPlainBtn" type="button">دریافت پشتیبان معمولی</button>
+      <button class="primary-btn" id="exportEncryptedBtn" type="button">دریافت پشتیبان رمزگذاری‌شده</button>
+    </div>
+    <label>بازیابی از فایل پشتیبان
+      <input id="restoreFile" type="file" accept=".json,application/json">
+    </label>
+  </section>
+  <p id="securityMessage" class="security-message" aria-live="polite"></p>
+</dialog>
+
+<!-- ===================== صفحه قفل ===================== -->
 <div id="lockScreen" class="lock-screen" hidden>
   <form id="unlockForm" class="lock-card">
-    <div class="lock-symbol">▣</div><h2>دخل‌وخرج قفل است</h2><p>برای ورود، رمز PIN را وارد کن.</p>
-    <input id="unlockPin" type="password" inputmode="numeric" pattern="[0-9]{4,8}" maxlength="8" autocomplete="current-password" placeholder="رمز ۴ تا ۸ رقمی" required>
-    <button class="primary-btn" type="submit">باز کردن برنامه</button><p id="unlockError" class="security-message" aria-live="polite"></p>
+    <div class="lock-symbol">▣</div>
+    <h2>دخل‌وخرج قفل است</h2>
+    <p>برای ورود، رمز PIN را وارد کن.</p>
+    <input id="unlockPin" type="password" inputmode="numeric"
+           pattern="[0-9]{4,8}" maxlength="8" autocomplete="current-password"
+           placeholder="رمز ۴ تا ۸ رقمی" required>
+    <button class="primary-btn" type="submit">باز کردن برنامه</button>
+    <p id="unlockError" class="security-message" aria-live="polite"></p>
   </form>
 </div>
 
-<dialog id="noticeDialog" class="modal compact"><form method="dialog"><div class="modal-heading"><h2>اطلاع</h2><button class="close-btn" value="cancel">×</button></div><p id="noticeText"></p><button class="primary-btn" value="default">متوجه شدم</button></form></dialog>
-<script src="js/db.js"></script><script src="js/money.js"></script><script src="js/security.js"></script><script src="js/app.js"></script>
-</body></html>
+<!-- ===================== مودال اطلاع ===================== -->
+<dialog id="noticeDialog" class="modal compact">
+  <form method="dialog">
+    <div class="modal-heading">
+      <h2>اطلاع</h2>
+      <button class="close-btn" value="cancel" aria-label="بستن">×</button>
+    </div>
+    <p id="noticeText"></p>
+    <button class="primary-btn" value="default">متوجه شدم</button>
+  </form>
+</dialog>
+
+<!-- ===================== کتابخانه‌ها ===================== -->
+<script src="https://cdn.jsdelivr.net/npm/jalaali-js@1.2.2/dist/jalaali.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@majidh1/jalalidatepicker@0.5.0/build/jalalidatepicker.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/autonumeric@4.10.5/dist/autoNumeric.min.js"></script>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+<!-- ===================== اسکریپت‌های اپ ===================== -->
+<script src="js/db.js"></script>
+<script src="js/money.js"></script>
+<script src="js/security.js"></script>
+<script src="js/app.js"></script>
+
+<!-- ===================== اسکریپت قابلیت‌های جدید ===================== -->
+<script>
+(function () {
+  'use strict';
+
+  /* ============================================================
+     ۱) ناوبری بین صفحات
+     ============================================================ */
+  function showPage(pageName) {
+    document.querySelectorAll('main .page').forEach(function (page) {
+      page.hidden = page.dataset.page !== pageName;
+    });
+    document.querySelectorAll('.bottom-nav .nav-item[data-target]').forEach(function (btn) {
+      btn.classList.toggle('active', btn.dataset.target === pageName);
+    });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function initNavigation() {
+    document.querySelectorAll('.bottom-nav .nav-item[data-target]').forEach(function (oldBtn) {
+      var btn = oldBtn.cloneNode(true);
+      oldBtn.parentNode.replaceChild(btn, oldBtn);
+      btn.addEventListener('click', function () {
+        showPage(btn.dataset.target);
+      });
+    });
+    showPage('home');
+  }
+
+  /* ============================================================
+     ۲) انتخابگر سه‌گزینه‌ای ثبت (درآمد/هزینه/انتقال)
+     ============================================================ */
+  function initChooser() {
+    var navAdd = document.getElementById('navAdd');
+    var chooser = document.getElementById('addChooserDialog');
+
+    if (navAdd && chooser) {
+      navAdd.addEventListener('click', function () {
+        if (typeof chooser.showModal === 'function') chooser.showModal();
+      });
+    }
+
+    document.querySelectorAll('#addChooserDialog [data-choose]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var type = btn.dataset.choose;
+        if (chooser) chooser.close();
+
+        if (type === 'transfer') {
+          var transferDlg = document.getElementById('transferDialog');
+          if (transferDlg && typeof transferDlg.showModal === 'function') {
+            transferDlg.showModal();
+            syncDateDisplays();
+          }
+        } else {
+          var trigger = document.getElementById(type === 'income' ? 'addIncomeBtn' : 'addExpenseBtn');
+          if (trigger) {
+            trigger.click();
+            setTimeout(syncDateDisplays, 0);
+          }
+        }
+      });
+    });
+  }
+
+  /* ============================================================
+     ۳) تقویم شمسی + تبدیل تاریخ
+     ============================================================ */
+  var PERSIAN_DIGITS = { '۰':'0','۱':'1','۲':'2','۳':'3','۴':'4','۵':'5','۶':'6','۷':'7','۸':'8','۹':'9' };
+
+  function toEnglishDigits(str) {
+    return String(str).replace(/[۰-۹]/g, function (d) { return PERSIAN_DIGITS[d]; });
+  }
+
+  function jalaliToIso(jalaliStr) {
+    if (!jalaliStr) return null;
+    var normalized = toEnglishDigits(jalaliStr).replace(/[-.]/g, '/');
+    var parts = normalized.split('/');
+    if (parts.length !== 3) return null;
+    var jy = parseInt(parts[0], 10);
+    var jm = parseInt(parts[1], 10);
+    var jd = parseInt(parts[2], 10);
+    if (isNaN(jy) || isNaN(jm) || isNaN(jd)) return null;
+    try {
+      var g = jalaali.toGregorian(jy, jm, jd);
+      return g.gy + '-' + String(g.gm).padStart(2, '0') + '-' + String(g.gd).padStart(2, '0');
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function isoToJalali(isoStr) {
+    if (!isoStr) return '';
+    try {
+      var d = new Date(isoStr + 'T00:00:00');
+      if (isNaN(d.getTime())) return '';
+      var j = jalaali.toJalaali(d.getFullYear(), d.getMonth() + 1, d.getDate());
+      return j.jy + '/' + String(j.jm).padStart(2, '0') + '/' + String(j.jd).padStart(2, '0');
+    } catch (e) {
+      return '';
+    }
+  }
+
+  var DATE_PAIRS = [
+    { hidden: 'transactionDate', display: 'transactionDateDisplay' },
+    { hidden: 'transferDate',    display: 'transferDateDisplay' }
+  ];
+
+  function syncDateDisplays() {
+    DATE_PAIRS.forEach(function (pair) {
+      var hidden = document.getElementById(pair.hidden);
+      var display = document.getElementById(pair.display);
+      if (!hidden || !display) return;
+      if (hidden.value) {
+        var j = isoToJalali(hidden.value);
+        if (j) display.value = j;
+      } else {
+        display.value = '';
+      }
+    });
+  }
+
+  function initJalaliDatepicker() {
+    if (typeof jalaliDatepicker !== 'undefined' && typeof jalaliDatepicker.startWatch === 'function') {
+      try {
+        jalaliDatepicker.startWatch({
+          separatorChar: '/',
+          zIndex: 9999
+        });
+      } catch (e) {
+        console.warn('jalaliDatepicker init failed:', e);
+      }
+    }
+
+    DATE_PAIRS.forEach(function (pair) {
+      var hidden = document.getElementById(pair.hidden);
+      var display = document.getElementById(pair.display);
+      if (!hidden || !display) return;
+
+      display.addEventListener('change', function () {
+        var iso = jalaliToIso(this.value);
+        hidden.value = iso || '';
+      });
+
+      display.addEventListener('input', function () {
+        var iso = jalaliToIso(this.value);
+        hidden.value = iso || '';
+      });
+    });
+
+    // همگام‌سازی هنگام باز شدن مودال‌ها
+    ['transactionDialog', 'transferDialog'].forEach(function (id) {
+      var dlg = document.getElementById(id);
+      if (dlg && typeof dlg.showModal === 'function') {
+        var orig = dlg.showModal;
+        dlg.showModal = function () {
+          orig.apply(this, arguments);
+          setTimeout(syncDateDisplays, 0);
+        };
+      }
+    });
+
+    // اطمینان در submit: اگر display پر است ولی hidden خالی، تبدیل کن
+    document.querySelectorAll('form').forEach(function (form) {
+      form.addEventListener('submit', function (e) {
+        DATE_PAIRS.forEach(function (pair) {
+          var hidden = document.getElementById(pair.hidden);
+          var display = document.getElementById(pair.display);
+          if (!hidden || !display) return;
+          if (display.value && !hidden.value) {
+            var iso = jalaliToIso(display.value);
+            if (iso) {
+              hidden.value = iso;
+            } else if (display.closest('form') === form) {
+              e.preventDefault();
+              alert('تاریخ وارد شده نامعتبر است. لطفاً از تقویم انتخاب کن.');
+            }
+          }
+        });
+      }, true);
+    });
+  }
+
+  /* ============================================================
+     ۴) جداکننده سه‌رقمی مبلغ (autoNumeric)
+     ============================================================ */
+  var AMOUNT_IDS = ['transactionAmount', 'transferAmount', 'accountOpening', 'budgetAmount'];
+
+  function initAutoNumeric() {
+    if (typeof AutoNumeric === 'undefined') return;
+
+    AMOUNT_IDS.forEach(function (id) {
+      var el = document.getElementById(id);
+      if (!el) return;
+      if (el.dataset.anInitialized) return;
+      el.dataset.anInitialized = '1';
+
+      try {
+        new AutoNumeric(el, {
+          digitGroupSeparator: ',',
+          decimalCharacter: '.',
+          decimalPlaces: 0,
+          unformatOnSubmit: true,
+          modifyValueOnWheel: false,
+          minimumValue: 0,
+          emptyOnFocus: false
+        });
+      } catch (e) {
+        console.warn('AutoNumeric init failed for #' + id, e);
+      }
+    });
+  }
+
+  /* ============================================================
+     ۵) Excel: خروجی، ورودی، قالب نمونه
+     ============================================================ */
+
+  // پیدا کردن کلید localStorage تراکنش‌ها
+  function findStorageKey(candidates) {
+    for (var i = 0; i < candidates.length; i++) {
+      if (localStorage.getItem(candidates[i])) return candidates[i];
+    }
+    // جست‌وجوی هوشمند
+    for (var j = 0; j < localStorage.length; j++) {
+      var key = localStorage.key(j);
+      var lower = key.toLowerCase();
+      for (var c = 0; c < candidates.length; c++) {
+        if (lower.indexOf(candidates[c].toLowerCase()) !== -1) {
+          try {
+            var parsed = JSON.parse(localStorage.getItem(key));
+            if (Array.isArray(parsed)) return key;
+          } catch (e) {}
+        }
+      }
+    }
+    return null;
+  }
+
+  function getTransactions() {
+    var key = findStorageKey(['transactions', 'txs', 'app_transactions']);
+    if (!key) return { key: null, data: [] };
+    try {
+      return { key: key, data: JSON.parse(localStorage.getItem(key)) || [] };
+    } catch (e) {
+      return { key: key, data: [] };
+    }
+  }
+
+  function saveTransactions(key, data) {
+    if (!key) return;
+    localStorage.setItem(key, JSON.stringify(data));
+  }
+
+  function exportExcel() {
+    if (typeof XLSX === 'undefined') {
+      setExcelMessage('کتابخانه Excel بارگذاری نشد.');
+      return;
+    }
+    var t = getTransactions();
+    if (t.data.length === 0) {
+      setExcelMessage('تراکنشی برای خروجی وجود ندارد.');
+      return;
+    }
+
+    var rows = t.data.map(function (tx) {
+      return {
+        'عنوان': tx.name || tx.title || '',
+        'نوع': tx.type === 'income' ? 'درآمد' : (tx.type === 'expense' ? 'هزینه' : (tx.type || '')),
+        'مبلغ': tx.amount || 0,
+        'دسته‌بندی': tx.category || '',
+        'حساب': tx.account || '',
+        'تاریخ': tx.date || '',
+        'توضیحات': tx.note || ''
+      };
+    });
+
+    var ws = XLSX.utils.json_to_sheet(rows);
+    // عرض ستون‌ها
+    ws['!cols'] = [
+      { wch: 25 }, { wch: 12 }, { wch: 15 },
+      { wch: 18 }, { wch: 18 }, { wch: 14 }, { wch: 30 }
+    ];
+    var wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'تراکنش‌ها');
+    XLSX.writeFile(wb, 'transactions-' + Date.now() + '.xlsx');
+    setExcelMessage(t.data.length + ' تراکنش خروجی گرفته شد.');
+  }
+
+  function downloadTemplate() {
+    if (typeof XLSX === 'undefined') {
+      setExcelMessage('کتابخانه Excel بارگذاری نشد.');
+      return;
+    }
+    var template = [
+      {
+        'عنوان': 'خرید کتاب',
+        'نوع': 'expense',
+        'مبلغ': 250000,
+        'دسته‌بندی': 'آموزش',
+        'حساب': 'کارت بانک',
+        'تاریخ': '2026-03-21',
+        'توضیحات': 'مثال هزینه'
+      },
+      {
+        'عنوان': 'حقوق ماهانه',
+        'نوع': 'income',
+        'مبلغ': 15000000,
+        'دسته‌بندی': 'درآمد',
+        'حساب': 'کارت بانک',
+        'تاریخ': '2026-03-01',
+        'توضیحات': 'مثال درآمد'
+      }
+    ];
+    var ws = XLSX.utils.json_to_sheet(template);
+    ws['!cols'] = [
+      { wch: 25 }, { wch: 12 }, { wch: 15 },
+      { wch: 18 }, { wch: 18 }, { wch: 14 }, { wch: 30 }
+    ];
+    var wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'قالب');
+    XLSX.writeFile(wb, 'template-transactions.xlsx');
+    setExcelMessage('قالب اکسل دانلود شد. ستون‌ها را پر کن و همان فایل را وارد کن.');
+  }
+
+  function importExcel(file) {
+    if (!file) return;
+    if (typeof XLSX === 'undefined') {
+      setExcelMessage('کتابخانه Excel بارگذاری نشد.');
+      return;
+    }
+
+    var reader = new FileReader();
+    reader.onload = function (evt) {
+      try {
+        var wb = XLSX.read(evt.target.result, { type: 'array' });
+        var ws = wb.Sheets[wb.SheetNames[0]];
+        var rows = XLSX.utils.sheet_to_json(ws, { defval: '' });
+
+        var valid = rows.filter(function (r) {
+          var hasTitle = (r['عنوان'] || r['title'] || '').toString().trim();
+          var hasAmount = (r['مبلغ'] || r['amount'] || 0);
+          return hasTitle && hasAmount;
+        });
+
+        if (valid.length === 0) {
+          setExcelMessage('هیچ ردیف معتبری پیدا نشد. قالب نمونه را دریافت کن.');
+          return;
+        }
+
+        var t = getTransactions();
+        var key = t.key || 'transactions';
+        var data = t.data;
+
+        var added = 0;
+        valid.forEach(function (r) {
+          var typeRaw = (r['نوع'] || r['type'] || '').toString().toLowerCase();
+          var type = 'expense';
+          if (typeRaw === 'درآمد' || typeRaw === 'income') type = 'income';
+          else if (typeRaw === 'هزینه' || typeRaw === 'expense') type = 'expense';
+
+          var amountRaw = String(r['مبلغ'] || r['amount'] || '0').replace(/[,،\s]/g, '');
+          var amount = Number(amountRaw) || 0;
+          if (amount <= 0) return;
+
+          var dateRaw = (r['تاریخ'] || r['date'] || '').toString().trim();
+          var date = dateRaw;
+          // اگر شمسی بود، تبدیل به ISO
+          if (/^[۰-۹0-9]{4}[\/\-][۰-۹0-9]{1,2}[\/\-][۰-۹0-9]{1,2}$/.test(dateRaw)) {
+            var iso = jalaliToIso(dateRaw);
+            if (iso) date = iso;
+          }
+
+          data.push({
+            id: 'tx_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8),
+            name: (r['عنوان'] || r['title'] || '').toString().trim(),
+            type: type,
+            amount: amount,
+            category: (r['دسته‌بندی'] || r['category'] || '').toString().trim(),
+            account: (r['حساب'] || r['account'] || '').toString().trim(),
+            date: date,
+            note: (r['توضیحات'] || r['note'] || '').toString().trim()
+          });
+          added++;
+        });
+
+        saveTransactions(key, data);
+        setExcelMessage(added + ' تراکنش با موفقیت وارد شد. لطفاً صفحه را رفرش کن.');
+        // رفرش نرم: اگر app.js تابع render دارد، می‌شد صدا زد ولی نمی‌دانیم
+        setTimeout(function () {
+          if (confirm(added + ' تراکنش وارد شد. الان صفحه رفرش شود؟')) {
+            location.reload();
+          }
+        }, 300);
+      } catch (e) {
+        console.error(e);
+        setExcelMessage('خطا در خواندن فایل اکسل: ' + e.message);
+      }
+    };
+    reader.readAsArrayBuffer(file);
+  }
+
+  function setExcelMessage(msg) {
+    var el = document.getElementById('excelMessage');
+    if (el) el.textContent = msg;
+  }
+
+  /* ============================================================
+     ۶) PDF با html2canvas + jsPDF
+     ============================================================ */
+  async function exportPdf() {
+    if (typeof html2canvas === 'undefined' || !window.jspdf) {
+      alert('کتابخانه PDF بارگذاری نشد.');
+      return;
+    }
+
+    var activePage = document.querySelector('main .page:not([hidden])');
+    if (!activePage) {
+      alert('صفحه فعالی پیدا نشد.');
+      return;
+    }
+
+    try {
+      var canvas = await html2canvas(activePage, {
+        scale: 2,
+        useCORS: true,
+        backgroundColor: '#101a17',
+        logging: false
+      });
+
+      var { jsPDF } = window.jspdf;
+      var doc = new jsPDF('p', 'mm', 'a4');
+      var pageWidth = 210;
+      var pageHeight = 297;
+      var margin = 10;
+      var imgWidth = pageWidth - (margin * 2);
+      var imgHeight = canvas.height * imgWidth / canvas.width;
+
+      var imgData = canvas.toDataURL('image/jpeg', 0.95);
+      var heightLeft = imgHeight;
+      var position = margin;
+
+      doc.addImage(imgData, 'JPEG', margin, position, imgWidth, imgHeight);
+      heightLeft -= (pageHeight - margin * 2);
+
+      while (heightLeft > 0) {
+        position = heightLeft - imgHeight + margin;
+        doc.addPage();
+        doc.addImage(imgData, 'JPEG', margin, position, imgWidth, imgHeight);
+        heightLeft -= (pageHeight - margin * 2);
+      }
+
+      doc.save('report-' + Date.now() + '.pdf');
+    } catch (e) {
+      console.error(e);
+      alert('خطا در ساخت PDF: ' + e.message);
+    }
+  }
+
+  /* ============================================================
+     راه‌اندازی همه
+     ============================================================ */
+  function init() {
+    initNavigation();
+    initChooser();
+    initJalaliDatepicker();
+    initAutoNumeric();
+
+    // دکمه امنیت
+    var openSecurityBtn = document.getElementById('openSecurityBtn');
+    if (openSecurityBtn) {
+      openSecurityBtn.addEventListener('click', function () {
+        var dlg = document.getElementById('securityDialog');
+        if (dlg && typeof dlg.showModal === 'function') dlg.showModal();
+      });
+    }
+
+    // دکمه‌های Excel/PDF
+    var btnExportExcel = document.getElementById('exportExcelBtn');
+    var btnExportPdf = document.getElementById('exportPdfBtn');
+    var btnTemplate = document.getElementById('downloadTemplateBtn');
+    var fileImport = document.getElementById('importExcelFile');
+
+    if (btnExportExcel) btnExportExcel.addEventListener('click', exportExcel);
+    if (btnExportPdf) btnExportPdf.addEventListener('click', exportPdf);
+    if (btnTemplate) btnTemplate.addEventListener('click', downloadTemplate);
+    if (fileImport) {
+      fileImport.addEventListener('change', function (e) {
+        importExcel(e.target.files[0]);
+        e.target.value = '';
+      });
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();
+</script>
+</body>
+</html>
